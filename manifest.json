@@ -1,6 +1,6 @@
 {
- "name": "Окно: таймер голодания",
- "short_name": "Окно",
+ "name": "Live Window",
+ "short_name": "Live Window",
  "lang": "ru",
  "start_url": "./",
  "scope": "./",

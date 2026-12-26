@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Окно: таймер голодания</title>
+<title>Live Window</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#00578f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Окно">
+<meta name="apple-mobile-web-app-title" content="Live Window">
 <meta name="claude:search" content="Таймер интервального голодания на русском языке. Можно выбрать схему от 12:12 до 23:1 или свою длительность, следить за кольцом с фазами, читать, что происходит в организме, и вести историю.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600&display=swap">
 <style>
@@ -130,7 +130,7 @@ body.has-photo{background:transparent}
 <div class="photo" aria-hidden="true"></div>
 <div class="app">
   <header>
-    <span class="brand">Окно</span>
+    <span class="brand">Live Window</span>
     <button class="pill" id="planBtn" aria-label="Выбрать схему голодания"></button>
   </header>
 
@@ -501,7 +501,7 @@ applyBg();
 const note=t=>$('backupNote').textContent=t;
 $('backupBtn').onclick=async()=>{
   const data={app:'okno',version:1,goal:S.goal,current:S.current,history:S.history,palette:S.palette,bg:S.bg};
-  const d=new Date(),name='okno-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.json';
+  const d=new Date(),name='live-window-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.json';
   const file=new File([JSON.stringify(data)],name,{type:'application/json'});
   if(navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')note('Не получилось сохранить. Попробуйте ещё раз.')}
@@ -516,7 +516,7 @@ $('restoreBtn').onclick=()=>$('restoreFile').click();
 $('restoreFile').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   let d;try{d=JSON.parse(await f.text())}catch(err){}
-  if(!d||d.app!=='okno'||!Array.isArray(d.history))return note('Это не копия приложения «Окно». Выберите файл, название которого начинается с okno.');
+  if(!d||d.app!=='okno'||!Array.isArray(d.history))return note('Это не копия приложения Live Window. Выберите файл, название которого начинается с live-window или okno.');
   const items=d.history.filter(x=>x&&typeof x.id==='string'&&okTime(x.start)&&okTime(x.end)&&x.end>x.start&&okGoal(x.goal));
   ask('Загрузить копию?','Записей в файле: '+items.length+'. Они добавятся к тем, что уже есть.','Загрузить',()=>{
     for(const x of items){S.history=S.history.filter(y=>y.id!==x.id).concat({id:x.id,start:x.start,end:x.end,goal:x.goal});S.pend[x.id]='set'}
