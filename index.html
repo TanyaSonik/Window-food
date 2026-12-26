@@ -570,5 +570,20 @@ $('syncNote').textContent='Данные сохраняются на этом у�
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();sync()}});
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script>
+// если на сайте вышла новая версия, перезагружаемся при возвращении в приложение
+async function checkUpdate(){
+  if(document.hidden||location.protocol==='file:'||!$('sheetbg').hidden)return;
+  try{
+    const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store'});
+    const fresh=Date.parse(r.headers.get('last-modified'));
+    if(r.ok&&fresh-Date.parse(document.lastModified)>2000&&sessionStorage.getItem('lw-reload')!==String(fresh)){
+      sessionStorage.setItem('lw-reload',String(fresh));location.reload();
+    }
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',checkUpdate);
+addEventListener('pageshow',checkUpdate);
+</script>
 </body>
 </html>
