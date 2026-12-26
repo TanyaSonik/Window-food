@@ -43,8 +43,8 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
 .pill{background:var(--soft);border-radius:99px;padding:9px 18px;font-weight:500;min-height:44px}
 h1{font-weight:400;font-size:38px;line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
 .sub{font-weight:300;font-size:26px;line-height:1.15;letter-spacing:-.01em;color:var(--muted);margin-top:6px;text-wrap:balance;font-variant-numeric:tabular-nums}
-.top{position:relative;isolation:isolate;padding-bottom:4px}
-.water{position:absolute;z-index:-1;left:0;right:0;bottom:-60px;height:calc(60px + var(--level,0) * (100% - 40px));background:var(--water);transition:height 1.2s ease}
+.top{position:relative;isolation:isolate;overflow:hidden;padding-bottom:64px}
+.water{position:absolute;z-index:-1;left:0;right:0;bottom:0;height:calc(60px + var(--level,0) * (100% - 82px));background:var(--water);transition:height 1.2s ease}
 .water svg{position:absolute;bottom:calc(100% - 1px);left:0;width:200%;height:22px;fill:var(--water);animation:wave 9s linear infinite}
 @keyframes wave{to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.water{transition:none}.water svg{animation:none}}
@@ -58,7 +58,7 @@ h1{font-weight:400;font-size:38px;line-height:1.05;letter-spacing:-.02em;text-wr
 .btn{display:block;width:100%;border-radius:99px;padding:17px;font-weight:500;font-size:17px;background:var(--accent);color:var(--accent-ink);margin-top:12px}
 .btn.ghost{background:var(--soft);color:var(--ink)}
 .warn{background:var(--warn-bg);color:var(--warn-ink);border-radius:18px;padding:13px 16px;font-size:14px;margin-top:14px}
-.panel{position:relative;z-index:1;background:var(--panel);color:var(--panel-ink);border-radius:36px 36px 0 0;padding:26px 16px calc(env(safe-area-inset-bottom) + 96px);margin-top:24px;flex:1;color-scheme:light}
+.panel{position:relative;z-index:1;transform:translateZ(0);background:var(--panel);color:var(--panel-ink);border-radius:36px 36px 0 0;padding:26px 16px calc(env(safe-area-inset-bottom) + 96px);margin-top:-36px;flex:1;color-scheme:light}
 .panel .small{color:var(--panel-muted)}
 .panel .card{background:var(--panel-card)}
 h2{font-weight:400;font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:30px 4px 12px;text-wrap:balance}
