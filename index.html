@@ -217,6 +217,11 @@ body.has-photo{background:transparent}
     <h2>Цветовая гамма</h2>
     <div id="palettes"></div>
     <p class="small">Выбор запоминается на этом устройстве.</p>
+    <h2>Мои данные</h2>
+    <button class="card sw" id="backupBtn"><b style="margin:0">Сохранить копию</b></button>
+    <button class="card sw" id="restoreBtn"><b style="margin:0">Загрузить из файла</b></button>
+    <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+    <p class="small" id="backupNote">В копии история, таймер и настройки. В окне «Поделиться» выберите «Сохранить в Файлы».</p>
   </main>
 </div>
 
@@ -491,6 +496,38 @@ function applyBg(){
   }
 }
 applyBg();
+
+/* резервная копия */
+const note=t=>$('backupNote').textContent=t;
+$('backupBtn').onclick=async()=>{
+  const data={app:'okno',version:1,goal:S.goal,current:S.current,history:S.history,palette:S.palette,bg:S.bg};
+  const d=new Date(),name='okno-'+d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'.json';
+  const file=new File([JSON.stringify(data)],name,{type:'application/json'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')note('Не получилось сохранить. Попробуйте ещё раз.')}
+    return;
+  }
+  const a=el('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+};
+const okTime=t=>Number.isFinite(t)&&t>0;
+const okGoal=g=>Number.isInteger(g)&&g>=12&&g<=24;
+$('restoreBtn').onclick=()=>$('restoreFile').click();
+$('restoreFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let d;try{d=JSON.parse(await f.text())}catch(err){}
+  if(!d||d.app!=='okno'||!Array.isArray(d.history))return note('Это не копия приложения «Окно». Выберите файл, название которого начинается с okno.');
+  const items=d.history.filter(x=>x&&typeof x.id==='string'&&okTime(x.start)&&okTime(x.end)&&x.end>x.start&&okGoal(x.goal));
+  ask('Загрузить копию?','Записей в файле: '+items.length+'. Они добавятся к тем, что уже есть.','Загрузить',()=>{
+    for(const x of items){S.history=S.history.filter(y=>y.id!==x.id).concat({id:x.id,start:x.start,end:x.end,goal:x.goal});S.pend[x.id]='set'}
+    if(okGoal(d.goal))S.goal=d.goal;
+    if(typeof d.palette==='string')S.palette=d.palette;
+    if(typeof d.bg==='string')S.bg=d.bg;
+    const c=d.current;
+    if(!S.current&&c&&okTime(c.start)&&okGoal(c.goal))S.current=okTime(c.eatStart)?{eatStart:c.eatStart,start:c.start,goal:c.goal}:{start:c.start,goal:c.goal};
+    save();applyPalette();applyBg();shownPhase=-2;tick();renderHistory();note('Копия загружена.');
+  });
+};
 
 /* синхронизация: личная часть базы артефакта, localStorage — запасной вариант */
 let store=null, syncing=false, again=false;
