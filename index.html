@@ -22,14 +22,13 @@
   --ink:#ffffff; --muted:#e6f8ff; --line:rgba(255,255,255,.2);
   --warn-bg:#fff7a8; --warn-ink:#3d3500;
   --q0:#ff7a1a; --q1:#e3bd00; --q2:#22b348; --q3:#00ae9b; --q4:#2778ff; --q5:#a449ff;
-  --mask:#176fc8;
   --font:'Onest',system-ui,sans-serif;
   color-scheme:dark;
 }
-:root[data-palette="berry"]{--mask:#f0348f;--top:#a3065f;--bg:#c20f6c;--water:#ee2f7b;--deep:#94065a;--accent:#d8ff3e;--accent-ink:#2a0a1d;--panel:#ffe3ee;--panel-muted:#7a4560;--muted:#ffeaf3}
-:root[data-palette="apple"]{--mask:#19b06a;--top:#00684a;--bg:#007d52;--water:#0ca45c;--deep:#005c42;--accent:#ffe81f;--accent-ink:#06291b;--panel:#e9ffd9;--panel-muted:#3f6548;--muted:#eafff2}
-:root[data-palette="peach"]{--mask:#ff7a24;--top:#c93a12;--bg:#e04a12;--water:#f96a15;--deep:#a92f0d;--accent:#fff337;--accent-ink:#3a1200;--panel:#fff0de;--panel-muted:#7d4c32;--muted:#fff3ea}
-:root[data-palette="grape"]{--mask:#7650f5;--top:#3a1aa8;--bg:#4a24c4;--water:#6a3df0;--deep:#321593;--accent:#3dffc5;--accent-ink:#0b1440;--panel:#ece6ff;--panel-muted:#55488a;--muted:#efeaff}
+:root[data-palette="berry"]{--top:#a3065f;--bg:#c20f6c;--water:#ee2f7b;--deep:#94065a;--accent:#d8ff3e;--accent-ink:#2a0a1d;--panel:#ffe3ee;--panel-muted:#7a4560;--muted:#ffeaf3}
+:root[data-palette="apple"]{--top:#00684a;--bg:#007d52;--water:#0ca45c;--deep:#005c42;--accent:#ffe81f;--accent-ink:#06291b;--panel:#e9ffd9;--panel-muted:#3f6548;--muted:#eafff2}
+:root[data-palette="peach"]{--top:#c93a12;--bg:#e04a12;--water:#f96a15;--deep:#a92f0d;--accent:#fff337;--accent-ink:#3a1200;--panel:#fff0de;--panel-muted:#7d4c32;--muted:#fff3ea}
+:root[data-palette="grape"]{--top:#3a1aa8;--bg:#4a24c4;--water:#6a3df0;--deep:#321593;--accent:#3dffc5;--accent-ink:#0b1440;--panel:#ece6ff;--panel-muted:#55488a;--muted:#efeaff}
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:var(--deep)}
 body{min-height:100%;color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent;
@@ -104,18 +103,26 @@ input[type=datetime-local],input[type=number]{width:100%;background:#fff;border:
 .sw b{margin-left:30px;flex:1}
 .sw[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--deep)}
 .sw[aria-pressed="true"]::after{content:'✓';font-weight:600;color:var(--deep)}
-.photo{position:fixed;inset:0;z-index:-1;display:none;isolation:isolate}
-.photo::before{content:'';position:absolute;inset:0;background:url(forest.jpg) center/cover;filter:grayscale(.85) brightness(1.12)}
-/* маска основного цвета гаммы поверх фото */
-.photo::after{content:'';position:absolute;inset:0;background:var(--mask);mix-blend-mode:multiply}
+.photo{position:fixed;inset:0;z-index:-1;display:none;background:linear-gradient(180deg,rgba(3,28,30,.5),rgba(3,28,30,.18) 45%,rgba(3,28,30,.34)),url(forest.jpg) center/cover}
 body.has-photo{background:transparent}
 .has-photo .photo{display:block}
 .has-photo .top,.has-photo header{text-shadow:0 1px 8px rgba(0,20,20,.55)}
 .has-photo .btn,.has-photo .time-none{text-shadow:none}
-.has-photo .water{opacity:.5}
+.has-photo .top{--soft:rgba(3,32,36,.46)}
+.has-photo header{--soft:rgba(3,32,36,.46)}
+.has-photo .water{opacity:.62}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .seg .card{text-align:center;min-height:52px;font-weight:500}
 .seg .card[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--deep)}
+.has-photo .water{opacity:1;background:color-mix(in srgb,var(--water) 62%,transparent)}
+.has-photo .water svg{fill-opacity:.62}
+.water i{position:absolute;left:0;right:0;bottom:calc(100% + 9px);height:0;animation:roll var(--t) linear var(--d) infinite}
+.water b{position:absolute;left:0;bottom:calc(var(--s) * -.35);width:var(--s);height:var(--s);border-radius:50%;
+  background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0 9%,rgba(255,255,255,.28) 26%,rgba(255,255,255,.08) 58%,rgba(255,255,255,.5) 100%);
+  border:1px solid rgba(255,255,255,.65);animation:bob var(--b) ease-in-out var(--d) infinite alternate}
+@keyframes roll{from{transform:translateX(-12%)}to{transform:translateX(104%)}}
+@keyframes bob{from{transform:translateY(-5px) rotate(-25deg)}to{transform:translateY(5px) rotate(35deg) scale(1.06,.94)}}
+@media (prefers-reduced-motion:reduce){.water i{animation-play-state:paused}.water b{animation:none}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -130,6 +137,7 @@ body.has-photo{background:transparent}
   <main id="tab-timer" style="display:flex;flex-direction:column;flex:1">
     <div class="top">
     <div class="water" id="water" aria-hidden="true">
+      <i style="--s:26px;--t:26s;--d:-1.9s;--b:3.0s"><b></b></i><i style="--s:10px;--t:17s;--d:-3.0s;--b:3.3s"><b></b></i><i style="--s:16px;--t:27s;--d:-7.0s;--b:4.0s"><b></b></i><i style="--s:7px;--t:22s;--d:-8.8s;--b:3.1s"><b></b></i><i style="--s:34px;--t:18s;--d:-12.1s;--b:3.3s"><b></b></i><i style="--s:12px;--t:17s;--d:-16.2s;--b:2.4s"><b></b></i><i style="--s:20px;--t:23s;--d:-18.7s;--b:3.4s"><b></b></i><i style="--s:8px;--t:17s;--d:-21.5s;--b:3.0s"><b></b></i><i style="--s:14px;--t:23s;--d:-23.3s;--b:3.9s"><b></b></i><i style="--s:22px;--t:25s;--d:-26.9s;--b:3.3s"><b></b></i><i style="--s:9px;--t:34s;--d:-29.6s;--b:3.8s"><b></b></i>
       <svg viewBox="0 0 800 30" preserveAspectRatio="none"><path d="M0 15 Q100 0 200 15 T400 15 T600 15 T800 15 V30 H0Z"/></svg>
     </div>
     <h1 id="title"></h1>
