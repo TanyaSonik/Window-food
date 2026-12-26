@@ -103,10 +103,22 @@ input[type=datetime-local],input[type=number]{width:100%;background:#fff;border:
 .sw b{margin-left:30px;flex:1}
 .sw[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--deep)}
 .sw[aria-pressed="true"]::after{content:'✓';font-weight:600;color:var(--deep)}
+.photo{position:fixed;inset:0;z-index:-1;display:none;background:linear-gradient(180deg,rgba(3,28,30,.5),rgba(3,28,30,.18) 45%,rgba(3,28,30,.34)),url(forest.jpg) center/cover}
+body.has-photo{background:transparent}
+.has-photo .photo{display:block}
+.has-photo .top,.has-photo header{text-shadow:0 1px 8px rgba(0,20,20,.55)}
+.has-photo .btn,.has-photo .time-none{text-shadow:none}
+.has-photo .top{--soft:rgba(3,32,36,.46)}
+.has-photo header{--soft:rgba(3,32,36,.46)}
+.has-photo .water{opacity:.62}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.seg .card{text-align:center;min-height:52px;font-weight:500}
+.seg .card[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--deep)}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
+<div class="photo" aria-hidden="true"></div>
 <div class="app">
   <header>
     <span class="brand">Окно</span>
@@ -190,6 +202,8 @@ input[type=datetime-local],input[type=number]{width:100%;background:#fff;border:
     <p class="small">Приложение носит справочный характер и не заменяет консультацию врача.</p>
   </main>
   <main id="tab-settings" hidden class="panel">
+    <h2>Фон</h2>
+    <div class="seg" id="bgPick"></div>
     <h2>Цветовая гамма</h2>
     <div id="palettes"></div>
     <p class="small">Выбор запоминается на этом устройстве.</p>
@@ -455,6 +469,18 @@ function applyPalette(){
   }
 }
 applyPalette();
+
+/* фон: фото леса или сплошной цвет */
+function applyBg(){
+  const cur=S.bg==='color'?'color':'photo';
+  document.body.classList.toggle('has-photo',cur==='photo');
+  const box=$('bgPick');box.textContent='';
+  for(const[id,name]of[['photo','Лес и озеро'],['color','Цвет']]){
+    const b=button(name,'card',()=>{S.bg=id;save();applyBg()});
+    b.setAttribute('aria-pressed',id===cur);box.append(b);
+  }
+}
+applyBg();
 
 /* синхронизация: личная часть базы артефакта, localStorage — запасной вариант */
 let store=null, syncing=false, again=false;
