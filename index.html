@@ -103,13 +103,13 @@ input[type=datetime-local],input[type=number]{width:100%;background:#fff;border:
 .sw b{margin-left:30px;flex:1}
 .sw[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--deep)}
 .sw[aria-pressed="true"]::after{content:'✓';font-weight:600;color:var(--deep)}
-.photo{position:fixed;inset:0;z-index:-1;display:none;background:linear-gradient(180deg,rgba(3,28,30,.5),rgba(3,28,30,.18) 45%,rgba(3,28,30,.34)),url(forest.jpg) center/cover}
+.photo{position:fixed;inset:0;z-index:-1;display:none;background:url(forest.jpg) center/cover}
+/* маска основного цвета гаммы поверх фото */
+.photo::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,var(--top),var(--bg));opacity:.55}
 body.has-photo{background:transparent}
 .has-photo .photo{display:block}
 .has-photo .top,.has-photo header{text-shadow:0 1px 8px rgba(0,20,20,.55)}
 .has-photo .btn,.has-photo .time-none{text-shadow:none}
-.has-photo .top{--soft:rgba(3,32,36,.46)}
-.has-photo header{--soft:rgba(3,32,36,.46)}
 .has-photo .water{opacity:.62}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .seg .card{text-align:center;min-height:52px;font-weight:500}
