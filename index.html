@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Окно: таймер голодания</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#00578f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Окно">
+<meta name="claude:search" content="Таймер интервального голодания на русском языке. Можно выбрать схему от 12:12 до 23:1 или свою длительность, следить за кольцом с фазами, читать, что происходит в организме, и вести историю.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600&display=swap">
+<style>
+/* layout: крупный заголовок слева на морском фоне, кольцо фаз, лиловая панель снизу, как лист */
+:root{
+  /* Лагуна */
+  --top:#00578f; --bg:#006c9e; --water:#0098b8; --deep:#00527f; --soft:rgba(255,255,255,.17);
+  --accent:#fff12e; --accent-ink:#10233a;
+  --panel:#f4e3fb; --panel-card:#ffffff; --panel-ink:#1d1430; --panel-muted:#615273;
+  --ink:#ffffff; --muted:#e6f8ff; --line:rgba(255,255,255,.2);
+  --warn-bg:#fff7a8; --warn-ink:#3d3500;
+  --q0:#ff7a1a; --q1:#e3bd00; --q2:#22b348; --q3:#00ae9b; --q4:#2778ff; --q5:#a449ff;
+  --font:'Onest',system-ui,sans-serif;
+  color-scheme:dark;
+}
+:root[data-palette="berry"]{--top:#a3065f;--bg:#c20f6c;--water:#ee2f7b;--deep:#94065a;--accent:#d8ff3e;--accent-ink:#2a0a1d;--panel:#ffe3ee;--panel-muted:#7a4560;--muted:#ffeaf3}
+:root[data-palette="apple"]{--top:#00684a;--bg:#007d52;--water:#0ca45c;--deep:#005c42;--accent:#ffe81f;--accent-ink:#06291b;--panel:#e9ffd9;--panel-muted:#3f6548;--muted:#eafff2}
+:root[data-palette="peach"]{--top:#c93a12;--bg:#e04a12;--water:#f96a15;--deep:#a92f0d;--accent:#fff337;--accent-ink:#3a1200;--panel:#fff0de;--panel-muted:#7d4c32;--muted:#fff3ea}
+:root[data-palette="grape"]{--top:#3a1aa8;--bg:#4a24c4;--water:#6a3df0;--deep:#321593;--accent:#3dffc5;--accent-ink:#0b1440;--panel:#ece6ff;--panel-muted:#55488a;--muted:#efeaff}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--deep)}
+body{min-height:100%;color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.45;-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(180deg,var(--top) 0%,var(--bg) 100%) fixed,var(--bg)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.app{max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 0 0;min-height:100vh;display:flex;flex-direction:column}
+header,.top{padding:0 20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+.brand{font-size:18px;font-weight:500}
+.pill{background:var(--soft);border-radius:99px;padding:9px 18px;font-weight:500;min-height:44px}
+h1{font-weight:400;font-size:38px;line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+.sub{font-weight:300;font-size:26px;line-height:1.15;letter-spacing:-.01em;color:var(--muted);margin-top:6px;text-wrap:balance;font-variant-numeric:tabular-nums}
+.top{position:relative;isolation:isolate;padding-bottom:4px}
+.water{position:absolute;z-index:-1;left:0;right:0;bottom:-60px;height:calc(60px + var(--level,0) * (100% - 40px));background:var(--water);transition:height 1.2s ease}
+.water svg{position:absolute;bottom:calc(100% - 1px);left:0;width:200%;height:22px;fill:var(--water);animation:wave 9s linear infinite}
+@keyframes wave{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.water{transition:none}.water svg{animation:none}}
+.gauge{min-height:250px;display:flex;flex-direction:column;justify-content:center;padding:14px 0 20px}
+.big{font-weight:300;font-size:clamp(96px,34vw,148px);line-height:1;letter-spacing:-.06em;font-variant-numeric:tabular-nums;margin:0 0 10px -4px}
+.time{font-weight:400;font-size:36px;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.small{font-size:14px;color:var(--muted)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--soft);border-radius:22px;padding:14px 16px;text-align:left;width:100%}
+.card b{display:block;font-size:17px;font-weight:500}
+.btn{display:block;width:100%;border-radius:99px;padding:17px;font-weight:500;font-size:17px;background:var(--accent);color:var(--accent-ink);margin-top:12px}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.warn{background:var(--warn-bg);color:var(--warn-ink);border-radius:18px;padding:13px 16px;font-size:14px;margin-top:14px}
+.panel{position:relative;z-index:1;background:var(--panel);color:var(--panel-ink);border-radius:36px 36px 0 0;padding:26px 16px calc(env(safe-area-inset-bottom) + 96px);margin-top:24px;flex:1;color-scheme:light}
+.panel .small{color:var(--panel-muted)}
+.panel .card{background:var(--panel-card)}
+h2{font-weight:400;font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:30px 4px 12px;text-wrap:balance}
+.panel>h2:first-child{margin-top:0}
+.phase{margin-bottom:8px}
+.phase summary{cursor:pointer;list-style:none;display:flex;gap:10px;align-items:baseline}
+.phase summary::-webkit-details-marker{display:none}
+.phase summary::before{content:'';flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.phase summary strong{font-size:16px;font-weight:500;flex:1}
+.phase summary span{font-size:13px;color:var(--panel-muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.phase ul{margin:10px 0 0 20px}
+.phase li{margin-bottom:6px}
+.tag{display:inline-block;font-size:12px;background:var(--panel);border-radius:99px;padding:3px 11px;margin-top:8px;color:var(--panel-muted)}
+.phase.now{box-shadow:inset 0 0 0 2px var(--c)}
+.now summary strong::after{content:' · сейчас';color:var(--panel-muted);font-weight:400}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--panel-card);display:flex;justify-content:center;gap:6px;padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);z-index:2}
+nav button{flex:1;max-width:150px;padding:11px 4px;border-radius:99px;color:var(--panel-muted);font-weight:500;font-size:13px;white-space:nowrap}
+nav button[aria-current="page"]{background:var(--deep);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats .card{padding:12px}
+.stats b{font-weight:300;font-size:36px;line-height:1.2;letter-spacing:-.02em}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px}
+.ok{font-weight:500}
+.panel .link{color:var(--panel-muted);text-decoration:underline;font-size:14px;padding:6px}
+.text p{margin:0 4px 10px}
+.text ul{margin:0 4px 10px 22px}
+.text a{color:var(--deep);overflow-wrap:anywhere}
+.text li{margin-bottom:8px}
+.plan{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.sheetbg{position:fixed;inset:0;background:rgba(3,25,38,.55);display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.sheet{background:var(--panel);color:var(--panel-ink);color-scheme:light;width:100%;max-width:460px;max-height:88%;overflow-y:auto;border-radius:36px 36px 0 0;padding:24px 16px calc(env(safe-area-inset-bottom) + 20px)}
+.sheet h2{margin-top:0}
+.sheet .small{color:var(--panel-muted)}
+.sheet .card{background:var(--panel-card)}
+.sheet .plan[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.sheet .btn{background:var(--deep);color:#fff}
+.sheet .btn.ghost{background:var(--panel-card);color:var(--panel-ink)}
+input[type=datetime-local],input[type=number]{width:100%;background:#fff;border:0;border-radius:16px;padding:12px 14px;margin-top:6px;min-height:50px}
+.sw{display:flex;align-items:center;gap:14px;margin-bottom:8px;min-height:68px}
+.sw i{flex:none;width:30px;height:44px;border-radius:12px;margin-right:-22px;border:2px solid #fff}
+.sw i:first-child{margin-left:0}
+.sw b{margin-left:30px;flex:1}
+.sw[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--deep)}
+.sw[aria-pressed="true"]::after{content:'✓';font-weight:600;color:var(--deep)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <span class="brand">Окно</span>
+    <button class="pill" id="planBtn" aria-label="Выбрать схему голодания"></button>
+  </header>
+
+  <main id="tab-timer" style="display:flex;flex-direction:column;flex:1">
+    <div class="top">
+    <div class="water" id="water" aria-hidden="true">
+      <svg viewBox="0 0 800 30" preserveAspectRatio="none"><path d="M0 15 Q100 0 200 15 T400 15 T600 15 T800 15 V30 H0Z"/></svg>
+    </div>
+    <h1 id="title"></h1>
+    <p class="sub" id="subtitle"></p>
+    <div class="gauge">
+      <div class="big" id="pct">0%</div>
+      <div class="small" id="timeLabel"></div>
+      <div class="time" id="time"></div>
+      <div class="small" id="note"></div>
+    </div>
+    <div class="row">
+      <button class="card" id="startCard"><span class="small" id="startLab">Начало</span><b id="startVal"></b></button>
+      <div class="card"><span class="small" id="endLab">Конец</span><b id="endVal"></b></div>
+    </div>
+    <button class="btn" id="mainBtn"></button>
+    <button class="btn ghost" id="secondBtn"></button>
+    <button class="btn ghost" id="pastBtn">Указать другое время</button>
+    <div class="warn" id="warn" hidden></div>
+    </div>
+    <div class="panel">
+    <h2>Что происходит с телом</h2>
+    <p class="small" style="margin-bottom:12px">Часы ориентировочные: они зависят от последней еды, запасов гликогена и нагрузки. Приложение не измеряет ваши показатели.</p>
+    <div id="phases"></div>
+    </div>
+  </main>
+
+  <main id="tab-history" hidden class="panel">
+    <div class="stats">
+      <div class="card"><b id="sCount">0</b><span class="small">окон</span></div>
+      <div class="card"><b id="sAvg">0</b><span class="small">часов в среднем</span></div>
+      <div class="card"><b id="sMax">0</b><span class="small">часов максимум</span></div>
+    </div>
+    <h2>История</h2>
+    <div id="list"></div>
+    <p class="small" id="syncNote"></p>
+  </main>
+
+  <main id="tab-info" hidden class="panel text">
+    <h2>Кому нельзя без врача</h2>
+    <ul>
+      <li>Младше 18 лет, беременность и кормление грудью.</li>
+      <li>Диабет 1 типа или инсулин, а также лекарства, снижающие сахар, при диабете 2 типа.</li>
+      <li>Расстройство пищевого поведения сейчас или в прошлом.</li>
+      <li>Недостаток веса, болезни сердца, почек, печени, лекарства от давления или для сердца.</li>
+    </ul>
+    <div class="warn">Прервите голодание и поешьте, если кружится голова, темнеет в глазах, появилась сильная слабость, дрожь, спутанность или перебои в сердце. При обмороке или боли в груди вызывайте скорую (103 или 112).</div>
+    <h2>Кишечник и пищеварение</h2>
+    <p><b>Погибают ли «ненужные» бактерии за 16 часов?</b> Подтверждений этому нет. Между приёмами пищи по желудку и тонкой кишке проходят волны сокращений, которые выметают остатки и бактерии дальше, в толстую кишку. Это не гибель бактерий, волны повторяются примерно каждые 1,5–4 часа, и 16 часов для них не нужны. Еда прерывает этот цикл.</p>
+    <p><b>Меняется ли микрофлора?</b> Возможно, но неясно как. Обзор 2024 года по небольшим исследованиям нашёл рост разнообразия бактерий. Более новый обзор 2026 года заключил, что ни пользу, ни её отсутствие пока доказать нельзя, а надёжность данных очень низкая.</p>
+    <p><b>Улучшается ли пищеварение?</b> Не доказано. В маленьком пробном исследовании при синдроме раздражённого кишечника режим 16:8 уменьшил симптомы, но контрольной группы там не было.</p>
+    <div class="warn">Если кишечник беспокоит, начните с гастроэнтеролога. Обязательно и без отсрочки: кровь в стуле или чёрный стул, необъяснимая потеря веса, ночные боли, затруднённое глотание, изменения стула дольше нескольких недель, анемия.</div>
+    <h2>Что важно знать честно</h2>
+    <p><b>Для веса.</b> Большой обзор рандомизированных исследований (BMJ, 2025) показал, что интервальное голодание даёт примерно такой же результат, как обычное снижение калорий. Небольшое преимущество было у голодания через день, в основном в коротких исследованиях.</p>
+    <p><b>Короткое окно еды.</b> Наблюдательное исследование (2025, около 20 тысяч человек) связало окно меньше 8 часов с более высокой смертностью от сердечно-сосудистых болезней по сравнению с окном 12–14 часов. Общая смертность не отличалась. Причинность не доказана: питание оценивали по опросу, а группы различались, например, по курению.</p>
+    <p><b>Аутофагия.</b> «Клеточная уборка» хорошо видна у мышей. У людей данных мало и они противоречивы. Точного часа, когда она «включается», не знает никто.</p>
+    <h2>Источники</h2>
+    <ul>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5783752/">Anton и др., 2018. Metabolic switch (переключение за 12–36 часов)</a></li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3946160/">Longo, Mattson, 2014. Механизмы голодания</a></li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10371233/">JCI Insight, 2023. Гликоген после 22 часов</a></li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6627766/">Jamshed и др., 2019. 18 часов: кетоны и гены аутофагии</a></li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11842881/">Horne и др. Гормон роста при 24 часах на воде</a></li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10543597/">Гормоны при голодании, обзор 2023</a></li>
+      <li><a href="https://doi.org/10.1042/BST20260632">Обзор 2026: аутофагия у людей, факты и мифы</a></li>
+      <li><a href="https://pubmed.ncbi.nlm.nih.gov/26660537/">Обзор 2016: волны очищения между приёмами пищи</a></li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11082590/">Обзор 2024: режим питания и микрофлора</a></li>
+      <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13597893/">Обзор 2026: разнообразие микрофлоры</a></li>
+      <li><a href="https://pubmed.ncbi.nlm.nih.gov/41829935/">Пробное исследование 16:8 при раздражённом кишечнике</a></li>
+      <li><a href="https://pubmed.ncbi.nlm.nih.gov/40849219/">Zhong и др., 2025. Окно еды и смертность</a></li>
+      <li><a href="https://www.hopkinsmedicine.org/health/expert-qa/intermittent-fasting-what-is-it-and-how-does-it-work">Johns Hopkins: кому не подходит</a></li>
+    </ul>
+    <p class="small">Приложение носит справочный характер и не заменяет консультацию врача.</p>
+  </main>
+  <main id="tab-settings" hidden class="panel">
+    <h2>Цветовая гамма</h2>
+    <div id="palettes"></div>
+    <p class="small">Выбор запоминается на этом устройстве.</p>
+  </main>
+</div>
+
+<nav>
+  <button data-tab="timer" aria-current="page">Таймер</button>
+  <button data-tab="history">История</button>
+  <button data-tab="info">Важно знать</button>
+  <button data-tab="settings">Настройки</button>
+</nav>
+
+<div class="sheetbg" id="sheetbg" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script>
+const HOUR = 3600000;
+const PLANS = [
+  [12,'12:12','Мягкий старт'],[14,'14:10','Следующий шаг'],[16,'16:8','Самая популярная'],
+  [18,'18:6','Для опытных'],[20,'20:4','Строгая'],[23,'23:1','Один приём пищи']
+];
+const PHASES = [
+  {from:0,to:4,name:'Усвоение еды',c:'--p0',level:'Базовая физиология',pts:[
+    'Глюкоза из пищи поступает в кровь, поджелудочная железа выделяет инсулин.',
+    'Клетки берут энергию в основном из съеденного, излишки идут в гликоген и жир.',
+    'Длительность зависит от объёма и состава еды.']},
+  {from:4,to:12,name:'Работают запасы печени',c:'--p1',level:'Базовая физиология',pts:[
+    'Инсулин снижается.',
+    'Печень расщепляет гликоген и поддерживает уровень глюкозы в крови.',
+    'Часть глюкозы печень уже производит сама. Обычно это обычная ночь без еды.']},
+  {from:12,to:18,name:'Начало переключения на жир',c:'--p2',level:'Хорошо описано, сроки у всех разные',pts:[
+    'Запасы гликогена убывают, из жировой ткани выходит больше жирных кислот.',
+    'Печень начинает превращать часть из них в кетоны.',
+    'Переключение обычно происходит где-то между 12 и 36 часами. К 16 часам оно не обязательно завершено.',
+    'В небольшом исследовании после 18 часов кетоны выросли, но лишь немного (около 0,15 ммоль/л).']},
+  {from:18,to:24,name:'Жир и кетоны заметнее',c:'--p3',level:'Умеренные данные',pts:[
+    'Доля жира в топливе продолжает расти.',
+    'Гликоген ещё не обязательно закончился: в одном исследовании за 22 часа запас в печени уменьшился на 42%.',
+    'Риск низкого сахара при нагрузке выше, чем после еды.']},
+  {from:24,to:36,name:'Гликоген на исходе',c:'--p4',level:'Данных по людям меньше',pts:[
+    'Запасы гликогена в печени во многом израсходованы.',
+    'Глюкозу организм всё больше делает из глицерина, аминокислот и других веществ.',
+    'Кетоны растут и всё больше питают мозг.',
+    'В исследовании с 24 часами только на воде гормон роста вырос в несколько раз. Это не значит, что растут мышцы.']},
+  {from:36,to:null,name:'Длительное голодание',c:'--p5',level:'Только под наблюдением врача',pts:[
+    'Организм живёт в основном на жире и кетонах, но расходует и белок.',
+    'За несколько дней голодания повышается кортизол, гормон стресса.',
+    'Повышаются риски: обезвоживание, потеря солей, низкий сахар, обморок.',
+    'Это приложение не предназначено для таких сроков. Пора завершить.']}
+];
+
+const KEY='okno-v1';
+let S={goal:16,current:null,curAt:0,history:[],pend:{},curDirty:false};
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v)S=Object.assign(S,v)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const pad=n=>String(n).padStart(2,'0');
+const hms=ms=>{const s=Math.floor(Math.abs(ms)/1000);return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)};
+const when=t=>{const d=new Date(t),n=new Date();const days=Math.round((new Date(d).setHours(0,0,0,0)-new Date(n).setHours(0,0,0,0))/864e5);
+  const day=days===0?'Сегодня':days===1?'Завтра':days===-1?'Вчера':d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+  return day+', '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})};
+const localInput=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const planName=h=>{const p=PLANS.find(p=>p[0]===h);return p?p[1]:h+' ч'};
+
+/* уровень воды = доля пройденного времени */
+function setWater(frac){
+  $('water').style.setProperty('--level',Math.max(0,Math.min(1,frac)));
+  $('pct').textContent=Math.floor(Math.max(0,frac)*100)+'%';
+}
+
+let openPhase=null, shownPhase=-1;
+function renderPhases(active){
+  const box=$('phases');box.textContent='';
+  PHASES.forEach((p,i)=>{
+    const d=el('details','card phase'+(i===active?' now':''));
+    d.style.setProperty('--c','var(--q'+i+')');
+    d.open = openPhase ? openPhase.has(i) : i===Math.max(active,0);
+    const s=el('summary');
+    s.append(el('strong',null,p.name),el('span',null,p.to?p.from+'–'+p.to+' ч':p.from+'+ ч'));
+    const ul=el('ul');p.pts.forEach(t=>ul.append(el('li',null,t)));
+    d.append(s,ul,el('span','tag',p.level));
+    s.addEventListener('click',()=>setTimeout(()=>{openPhase=new Set([...box.children].map((c,j)=>c.open?j:-1))},0));
+    box.append(d);
+  });
+}
+
+const eatHours=g=>24-g;
+const eating=()=>!!S.current&&Date.now()<S.current.start;
+const eatCycle=(t,g)=>({eatStart:t,start:t+eatHours(g)*HOUR,goal:g});
+
+function tick(){
+  const cur=S.current, goal=cur?cur.goal:S.goal, now=Date.now(), eat=eating();
+  const elapsed=cur&&!eat?now-cur.start:0, h=elapsed/HOUR;
+  const idx=eat?0:cur?PHASES.findIndex(p=>h>=p.from&&(p.to===null||h<p.to)):-1;
+  $('planBtn').textContent=planName(goal)+' ›';
+  $('startLab').textContent=eat?'Начали есть':'Начало';
+  $('endLab').textContent=eat?'Окно закроется':'Конец';
+  if(eat){
+    const left=cur.start-now, total=cur.start-cur.eatStart;
+    $('title').textContent='Окно еды открыто';
+    $('subtitle').textContent='Потом начнутся '+goal+' ч без еды';
+    $('timeLabel').textContent='Можно есть ещё';
+    $('time').textContent=hms(left);
+    $('note').textContent='из '+eatHours(goal)+' ч на еду уже прошло';
+    $('startVal').textContent=when(cur.eatStart);
+    $('endVal').textContent=when(cur.start);
+    $('mainBtn').textContent='Больше не ем, начать голодание';
+    $('secondBtn').textContent='Отменить окно еды';
+    setWater((now-cur.eatStart)/total);
+  }else if(cur){
+    const left=goal*HOUR-elapsed;
+    $('title').textContent=left>0?PHASES[idx].name:'Цель достигнута';
+    $('subtitle').textContent='Без еды '+hms(elapsed);
+    $('timeLabel').textContent=left>0?'Есть можно через':'Сверх цели';
+    $('time').textContent=hms(left);
+    $('note').textContent=left>0?'голодание '+goal+' ч':'цель '+goal+' ч выполнена';
+    $('startVal').textContent=when(cur.start);
+    $('endVal').textContent=when(cur.start+goal*HOUR);
+    $('mainBtn').textContent='Завершить голодание';
+    setWater(elapsed/(goal*HOUR));
+  }else{
+    $('title').textContent='С чего начнём?';
+    $('subtitle').textContent='Отметьте первый приём пищи или начните голодать';
+    $('timeLabel').textContent='Окно еды';
+    $('time').textContent=hms(eatHours(goal)*HOUR);
+    $('note').textContent='затем '+goal+' ч без еды';
+    $('startVal').textContent='Ожидание';
+    $('endVal').textContent=planName(goal);
+    $('mainBtn').textContent='Я начинаю есть';
+    $('secondBtn').textContent='Начать голодание';
+    setWater(0);
+  }
+  $('secondBtn').hidden=!!cur&&!eat;
+  $('pastBtn').hidden=!!cur;
+  const w=$('warn');
+  let msg='';
+  if(cur&&h>=24)msg='Прошло больше суток. Без наблюдения врача продолжать не стоит: завершите голодание и поешьте.';
+  else if(goal>16)msg='Окно еды меньше 8 часов. Это строгий режим: прочитайте раздел «Важно знать».';
+  w.hidden=!msg;w.textContent=msg;
+  if(idx!==shownPhase){shownPhase=idx;openPhase=null;renderPhases(idx)}
+}
+
+function renderHistory(){
+  const list=$('list');list.textContent='';
+  const hs=[...S.history].sort((a,b)=>b.end-a.end);
+  const dur=x=>(x.end-x.start)/HOUR;
+  const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:1});
+  $('sCount').textContent=hs.length;
+  $('sAvg').textContent=hs.length?fmt(hs.reduce((s,x)=>s+dur(x),0)/hs.length):'0';
+  $('sMax').textContent=hs.length?fmt(Math.max(...hs.map(dur))):'0';
+  if(!hs.length)list.append(el('p','small','Пока пусто. Завершённые голодания появятся здесь.'));
+  for(const x of hs){
+    const c=el('div','card item'),l=el('div'),m=Math.round((x.end-x.start)/60000);
+    l.append(el('b',null,Math.floor(m/60)+' ч '+(m%60)+' мин'),el('div','small',when(x.start)+' → '+when(x.end)));
+    l.append(el('div',dur(x)>=x.goal?'ok small':'small',dur(x)>=x.goal?'Цель '+x.goal+' ч выполнена':'Цель '+x.goal+' ч'));
+    const del=el('button','link','Удалить');
+    del.onclick=()=>ask('Удалить запись?','Её нельзя будет вернуть.','Удалить',()=>{
+      S.history=S.history.filter(y=>y.id!==x.id);S.pend[x.id]='del';save();renderHistory();sync()});
+    c.append(l,del);list.append(c);
+  }
+}
+
+/* всплывающие окна */
+function openSheet(title,...nodes){
+  const s=$('sheet');s.textContent='';s.append(el('h2',null,title),...nodes);$('sheetbg').hidden=false;
+}
+const closeSheet=()=>$('sheetbg').hidden=true;
+const button=(text,cls,fn)=>{const b=el('button',cls,text);b.onclick=fn;return b};
+function ask(title,text,yes,fn){
+  openSheet(title,el('p',null,text),button(yes,'btn',()=>{closeSheet();fn()}),button('Отмена','btn ghost',closeSheet));
+}
+$('sheetbg').addEventListener('click',e=>{if(e.target===$('sheetbg'))closeSheet()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+
+function setCurrent(c){S.current=c;S.curAt=Date.now();S.curDirty=true;save();shownPhase=-2;tick();sync()}
+
+function pickTime(title,label,value,ok){
+  const i=el('input');i.type='datetime-local';i.id='startInput';i.value=localInput(value);i.max=localInput(Date.now());
+  const err=el('p','warn');err.hidden=true;
+  const lab=el('label',null,label);lab.append(i);
+  openSheet(title,lab,err,button('Сохранить','btn',()=>{
+    const t=new Date(i.value).getTime(),ago=Date.now()-t;
+    if(!t||ago<-60000||ago>48*HOUR){err.textContent='Укажите время за последние 48 часов, не в будущем.';err.hidden=false;return}
+    closeSheet();ok(t);
+  }),button('Отмена','btn ghost',closeSheet));
+}
+
+$('planBtn').onclick=()=>{
+  const cur=S.current, now=cur?cur.goal:S.goal;
+  const apply=h=>{S.goal=h;if(cur){setCurrent(eating()?eatCycle(cur.eatStart,h):{...cur,goal:h})}else{save();tick()}closeSheet()};
+  const items=PLANS.map(([h,name,desc])=>{
+    const b=button('', 'card plan',()=>apply(h));b.setAttribute('aria-pressed',h===now);
+    const l=el('div');l.append(el('b',null,name),el('span','small',desc));
+    b.append(l,el('span','small',h+' ч без еды'));return b;
+  });
+  const lab=el('label',null,'Своя длительность, от 12 до 24 часов');
+  const i=el('input');i.type='number';i.id='customInput';i.min=12;i.max=24;i.inputMode='numeric';i.value=now;lab.append(i);
+  openSheet('Схема голодания',...items,lab,button('Поставить свою','btn',()=>{
+    const h=Math.round(+i.value);if(h>=12&&h<=24)apply(h);else{i.value=now;i.focus()}
+  }),button('Закрыть','btn ghost',closeSheet));
+};
+
+function begin(t,isEating){
+  const go=()=>setCurrent(isEating?eatCycle(t,S.goal):{start:t,goal:S.goal});
+  let seen=false;try{seen=localStorage.getItem(KEY+'-ok')}catch(e){}
+  if(seen)return go();
+  ask('Перед первым стартом','Голодание без врача не подходит: до 18 лет, при беременности и кормлении, диабете с инсулином или сахароснижающими, расстройствах пищевого поведения (в том числе в прошлом), недостатке веса и серьёзных болезнях. Подробнее в разделе «Важно знать».','Это не про меня, начать',()=>{
+    try{localStorage.setItem(KEY+'-ok','1')}catch(e){}go()});
+}
+
+function finish(thenEat){
+  const cur=S.current;if(!cur)return;
+  const x={id:'f'+cur.start,start:cur.start,end:Date.now(),goal:cur.goal};
+  if(x.end-x.start>60000){S.history=S.history.filter(y=>y.id!==x.id).concat(x);S.pend[x.id]='set'}
+  setCurrent(thenEat?eatCycle(Date.now(),S.goal):null);renderHistory();
+}
+
+$('mainBtn').onclick=()=>{
+  const cur=S.current;
+  if(!cur)return begin(Date.now(),true);
+  if(eating())return setCurrent({...cur,start:Date.now()});
+  const left=cur.start+cur.goal*HOUR-Date.now();
+  openSheet('Завершить голодание?',
+    el('p',null,(left>0?'До цели ещё '+hms(left)+'.':'Цель выполнена.')+' Запись сохранится в истории.'),
+    button('Завершить и начать есть','btn',()=>{closeSheet();finish(true)}),
+    button('Только завершить','btn ghost',()=>{closeSheet();finish(false)}),
+    button('Отмена','btn ghost',closeSheet));
+};
+$('secondBtn').onclick=()=>{
+  if(!S.current)return begin(Date.now(),false);
+  ask('Отменить окно еды?','Отсчёт остановится. История не изменится.','Отменить окно',()=>setCurrent(null));
+};
+$('pastBtn').onclick=()=>openSheet('Что отметить?',
+  button('Первый приём пищи: открылось окно еды','btn ghost',()=>pickTime('Когда начали есть?','Время первого приёма пищи',Date.now()-HOUR,t=>begin(t,true))),
+  button('Последний приём пищи: началось голодание','btn ghost',()=>pickTime('Когда закончили есть?','Время последнего приёма пищи',Date.now()-2*HOUR,t=>begin(t,false))),
+  button('Закрыть','btn ghost',closeSheet));
+$('startCard').onclick=()=>{
+  const cur=S.current;if(!cur)return;
+  if(eating())pickTime('Изменить начало','Время первого приёма пищи',cur.eatStart,t=>setCurrent(eatCycle(t,cur.goal)));
+  else pickTime('Изменить начало','Время последнего приёма пищи',cur.start,t=>setCurrent({...cur,start:t}));
+};
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.removeAttribute('aria-current'));
+  b.setAttribute('aria-current','page');
+  for(const t of['timer','history','info','settings'])$('tab-'+t).hidden=t!==b.dataset.tab;
+  scrollTo(0,0);
+});
+
+/* цветовая гамма */
+const PALETTES=[['lagoon','Лагуна','#0098b8','#fff12e','#f4e3fb'],['berry','Малина','#ee2f7b','#d8ff3e','#ffe3ee'],['apple','Зелёное яблоко','#0ca45c','#ffe81f','#e9ffd9'],['peach','Мандарин','#f96a15','#fff337','#fff0de'],['grape','Виноград','#6a3df0','#3dffc5','#ece6ff']];
+function applyPalette(){
+  const cur=PALETTES.some(p=>p[0]===S.palette)?S.palette:'lagoon';
+  document.documentElement.dataset.palette=cur;
+  const box=$('palettes');box.textContent='';
+  for(const[id,name,...colors]of PALETTES){
+    const b=button('','card sw',()=>{S.palette=id;save();applyPalette()});
+    b.setAttribute('aria-pressed',id===cur);
+    for(const c of colors){const i=el('i');i.style.background=c;b.append(i)}
+    b.append(el('b',null,name));box.append(b);
+  }
+}
+applyPalette();
+
+/* синхронизация: личная часть базы артефакта, localStorage — запасной вариант */
+let store=null, syncing=false, again=false;
+async function sync(){
+  if(!store)return;
+  if(syncing){again=true;return}
+  syncing=true;
+  try{
+    for(const[id,op]of Object.entries(S.pend)){
+      const ref=store.db.collection(store.base+'/lists/history').doc(id);
+      const x=S.history.find(y=>y.id===id);
+      if(op==='del')await ref.delete();else if(x)await ref.set(x);
+      if(S.pend[id]===op)delete S.pend[id];
+    }
+    const cref=store.db.doc(store.base+'/current');
+    if(S.curDirty){const at=S.curAt;await cref.set({current:S.current,goal:S.goal,at});if(S.curAt===at)S.curDirty=false}
+    const snap=await cref.get(), hist=await store.db.collection(store.base+'/lists/history').get();
+    if(snap.exists&&!S.curDirty){const d=snap.data();if(d.at>S.curAt){S.current=d.current?{...d.current}:null;S.goal=d.goal;S.curAt=d.at;shownPhase=-2}}
+    if(!(hist.metadata&&hist.metadata.fromCache)){
+      const remote=hist.docs.map(d=>({...d.data()})).filter(x=>!S.pend[x.id]);
+      S.history=remote.concat(S.history.filter(x=>S.pend[x.id]==='set'));
+    }
+    save();tick();renderHistory();
+    $('syncNote').textContent='История сохраняется в вашем личном хранилище.';
+  }catch(e){
+    $('syncNote').textContent='Нет связи с хранилищем. Данные сохранены на этом устройстве.';
+  }
+  syncing=false;
+  if(again){again=false;sync()}
+}
+
+tick();renderHistory();setInterval(tick,1000);
+$('syncNote').textContent='Данные сохраняются на этом устройстве.';
+(async()=>{
+  if(!window.claude?.use)return;
+  const[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+  const id=user&&await user.id();
+  if(db&&id){store={db,base:'data/users/'+id};sync()}
+})().catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();sync()}});
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body>
+</html>
