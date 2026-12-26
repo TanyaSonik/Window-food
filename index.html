@@ -115,13 +115,13 @@ body.has-photo{background:transparent}
 .seg .card{text-align:center;min-height:52px;font-weight:500}
 .seg .card[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--deep)}
 .has-photo .water{opacity:1;background:color-mix(in srgb,var(--water) 62%,transparent)}
-.has-photo .water svg{fill-opacity:.62}
+.has-photo .water svg{fill-opacity:.62;bottom:100%}
 .water i{position:absolute;left:0;right:0;bottom:calc(100% + 9px);height:0;animation:roll var(--t) linear var(--d) infinite}
 .water b{position:absolute;left:0;bottom:calc(var(--s) * -.35);width:var(--s);height:var(--s);border-radius:50%;
   background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0 9%,rgba(255,255,255,.28) 26%,rgba(255,255,255,.08) 58%,rgba(255,255,255,.5) 100%);
-  border:1px solid rgba(255,255,255,.65);animation:bob var(--b) ease-in-out var(--d) infinite alternate}
+  border:.5px solid rgba(255,255,255,.85);animation:bob var(--b) ease-in-out var(--d) infinite alternate}
 @keyframes roll{from{transform:translateX(-12%)}to{transform:translateX(104%)}}
-@keyframes bob{from{transform:translateY(-5px) rotate(-25deg)}to{transform:translateY(5px) rotate(35deg) scale(1.06,.94)}}
+@keyframes bob{from{transform:translateY(-3px) scale(var(--lo))}to{transform:translateY(3px) scale(var(--hi))}}
 @media (prefers-reduced-motion:reduce){.water i{animation-play-state:paused}.water b{animation:none}}
 [hidden]{display:none!important}
 </style>
@@ -137,7 +137,7 @@ body.has-photo{background:transparent}
   <main id="tab-timer" style="display:flex;flex-direction:column;flex:1">
     <div class="top">
     <div class="water" id="water" aria-hidden="true">
-      <i style="--s:26px;--t:26s;--d:-1.9s;--b:3.0s"><b></b></i><i style="--s:10px;--t:17s;--d:-3.0s;--b:3.3s"><b></b></i><i style="--s:16px;--t:27s;--d:-7.0s;--b:4.0s"><b></b></i><i style="--s:7px;--t:22s;--d:-8.8s;--b:3.1s"><b></b></i><i style="--s:34px;--t:18s;--d:-12.1s;--b:3.3s"><b></b></i><i style="--s:12px;--t:17s;--d:-16.2s;--b:2.4s"><b></b></i><i style="--s:20px;--t:23s;--d:-18.7s;--b:3.4s"><b></b></i><i style="--s:8px;--t:17s;--d:-21.5s;--b:3.0s"><b></b></i><i style="--s:14px;--t:23s;--d:-23.3s;--b:3.9s"><b></b></i><i style="--s:22px;--t:25s;--d:-26.9s;--b:3.3s"><b></b></i><i style="--s:9px;--t:34s;--d:-29.6s;--b:3.8s"><b></b></i>
+      <i style="--s:5.1px;--t:33s;--d:-0.7s;--b:2.9s;--lo:0.61;--hi:1.63"><b></b></i><i style="--s:1.8px;--t:32s;--d:-1.3s;--b:2.6s;--lo:0.52;--hi:1.42"><b></b></i><i style="--s:2.9px;--t:33s;--d:-2.6s;--b:2.7s;--lo:0.46;--hi:1.69"><b></b></i><i style="--s:1.8px;--t:21s;--d:-2.2s;--b:3.0s;--lo:0.47;--hi:1.22"><b></b></i><i style="--s:7.6px;--t:16s;--d:-2.2s;--b:1.9s;--lo:0.66;--hi:1.30"><b></b></i><i style="--s:2.2px;--t:25s;--d:-4.1s;--b:2.7s;--lo:0.61;--hi:1.34"><b></b></i><i style="--s:4.6px;--t:18s;--d:-3.6s;--b:1.9s;--lo:0.53;--hi:1.34"><b></b></i><i style="--s:1.4px;--t:19s;--d:-4.2s;--b:3.1s;--lo:0.59;--hi:1.68"><b></b></i><i style="--s:3.1px;--t:16s;--d:-4.0s;--b:3.2s;--lo:0.47;--hi:1.39"><b></b></i><i style="--s:4.7px;--t:29s;--d:-8.0s;--b:2.6s;--lo:0.72;--hi:1.33"><b></b></i><i style="--s:1.6px;--t:26s;--d:-7.9s;--b:2.1s;--lo:0.77;--hi:1.27"><b></b></i><i style="--s:5.5px;--t:16s;--d:-5.4s;--b:3.0s;--lo:0.51;--hi:1.48"><b></b></i><i style="--s:2.0px;--t:22s;--d:-8.5s;--b:2.9s;--lo:0.60;--hi:1.39"><b></b></i><i style="--s:3.1px;--t:22s;--d:-8.7s;--b:3.1s;--lo:0.79;--hi:1.50"><b></b></i><i style="--s:1.8px;--t:16s;--d:-6.9s;--b:2.1s;--lo:0.75;--hi:1.52"><b></b></i><i style="--s:6.0px;--t:20s;--d:-9.2s;--b:1.8s;--lo:0.72;--hi:1.36"><b></b></i><i style="--s:2.3px;--t:18s;--d:-8.8s;--b:1.7s;--lo:0.67;--hi:1.21"><b></b></i><i style="--s:3.8px;--t:30s;--d:-15.5s;--b:2.5s;--lo:0.74;--hi:1.27"><b></b></i><i style="--s:1.5px;--t:20s;--d:-11.1s;--b:1.7s;--lo:0.66;--hi:1.56"><b></b></i><i style="--s:2.5px;--t:33s;--d:-19.2s;--b:3.3s;--lo:0.76;--hi:1.50"><b></b></i><i style="--s:4.3px;--t:19s;--d:-11.6s;--b:2.3s;--lo:0.54;--hi:1.57"><b></b></i><i style="--s:1.7px;--t:29s;--d:-19.0s;--b:2.5s;--lo:0.55;--hi:1.29"><b></b></i><i style="--s:5.5px;--t:18s;--d:-12.1s;--b:2.3s;--lo:0.68;--hi:1.51"><b></b></i><i style="--s:1.7px;--t:22s;--d:-15.8s;--b:1.6s;--lo:0.46;--hi:1.33"><b></b></i><i style="--s:3.1px;--t:17s;--d:-12.4s;--b:1.8s;--lo:0.64;--hi:1.69"><b></b></i><i style="--s:1.4px;--t:20s;--d:-15.6s;--b:3.4s;--lo:0.68;--hi:1.55"><b></b></i><i style="--s:7.0px;--t:20s;--d:-16.0s;--b:3.2s;--lo:0.62;--hi:1.38"><b></b></i><i style="--s:2.3px;--t:17s;--d:-13.9s;--b:2.6s;--lo:0.62;--hi:1.57"><b></b></i><i style="--s:3.8px;--t:18s;--d:-15.3s;--b:2.4s;--lo:0.71;--hi:1.65"><b></b></i><i style="--s:1.7px;--t:20s;--d:-18.0s;--b:3.2s;--lo:0.57;--hi:1.54"><b></b></i><i style="--s:3.1px;--t:29s;--d:-27.0s;--b:1.3s;--lo:0.62;--hi:1.21"><b></b></i><i style="--s:4.6px;--t:28s;--d:-26.7s;--b:2.5s;--lo:0.48;--hi:1.52"><b></b></i><i style="--s:2.1px;--t:29s;--d:-28.6s;--b:2.1s;--lo:0.71;--hi:1.49"><b></b></i>
       <svg viewBox="0 0 800 30" preserveAspectRatio="none"><path d="M0 15 Q100 0 200 15 T400 15 T600 15 T800 15 V30 H0Z"/></svg>
     </div>
     <h1 id="title"></h1>
