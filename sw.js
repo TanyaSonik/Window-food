@@ -1,6 +1,6 @@
 // сеть в приоритете, без интернета отдаём сохранённую копию
-const CACHE='okno-5';
-const FILES=['./','index.html','manifest.json','icon-192-v2.png','icon-512-v2.png','apple-touch-icon-v2.png','forest.jpg'];
+const CACHE='okno-6';
+const FILES=['./','index.html','manifest.json','icon-192-v3.png','icon-512-v3.png','apple-touch-icon-v3.png','forest.jpg'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)))});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{
